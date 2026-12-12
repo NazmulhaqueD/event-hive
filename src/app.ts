@@ -1,4 +1,5 @@
 import express, { type Application } from "express";
+import { authRoute } from "./module/auth/auth.route";
 import sendResponse from "./utils/sendResponse";
 const app: Application = express();
 
@@ -14,5 +15,6 @@ app.get("/", (req, res) => {
     message: "This is root route",
   });
 });
+app.use("/api/v1/auth", authRoute);
 
 export default app;
