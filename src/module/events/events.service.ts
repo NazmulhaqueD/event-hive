@@ -52,7 +52,27 @@ const getEventsFromDB = async (search: string) => {
   return result.rows;
 };
 
+const getSingleEventFromDB = async (id: string) => {
+  const result = await pool.query(
+    `
+    SELECT * FROM events WHERE id=$1
+    `,
+    [id],
+  );
+  if (result.rowCount === 0) {
+    throw new Error("Event is not found!");
+  }
+  const organizer = await pool.query(
+    `
+    SELECT id, name, email FROM users WHERE id=$1
+    `,
+    [result.rows[0].organizer_id],
+  );
+  return { ...result.rows[0], organizer: organizer.rows[0] };
+};
+
 export const eventsService = {
   createEventsIntoDB,
   getEventsFromDB,
+  getSingleEventFromDB,
 };
