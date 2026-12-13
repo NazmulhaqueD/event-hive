@@ -1,6 +1,6 @@
 import express, { type Application } from "express";
-import auth from "./middleware/auth";
 import { authRoute } from "./module/auth/auth.route";
+import { eventsRouter } from "./module/events/events.route";
 import sendResponse from "./utils/sendResponse";
 const app: Application = express();
 
@@ -8,7 +8,6 @@ const app: Application = express();
 app.use(express.json());
 app.use(express.text());
 app.use(express.urlencoded({ extended: true }));
-app.use(auth());
 
 app.get("/", (req, res) => {
   sendResponse(res, {
@@ -18,5 +17,6 @@ app.get("/", (req, res) => {
   });
 });
 app.use("/api/v1/auth", authRoute);
+app.use("/api/v1/events", eventsRouter);
 
 export default app;
