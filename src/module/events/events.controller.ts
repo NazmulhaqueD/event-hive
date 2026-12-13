@@ -28,7 +28,7 @@ const createEvent = async (req: Request, res: Response) => {
       req.user.id,
     );
 
-    sendResponse(res, {
+    return sendResponse(res, {
       statusCode: 201,
       success: true,
       message: "Event created successfully",
@@ -44,6 +44,28 @@ const createEvent = async (req: Request, res: Response) => {
   }
 };
 
+const getEvents = async (req: Request, res: Response) => {
+  try {
+    const result = await eventsService.getEventsFromDB(
+      req.query.search as string,
+    );
+
+    return sendResponse(res, {
+      statusCode: 200,
+      success: true,
+      message: "Events retrieved successfully",
+      data: result,
+    });
+  } catch (error: any) {
+    sendResponse(res, {
+      statusCode: 500,
+      success: false,
+      message: error.message,
+      error: error,
+    });
+  }
+};
 export const eventsController = {
   createEvent,
+  getEvents,
 };
