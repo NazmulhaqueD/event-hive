@@ -1,4 +1,5 @@
 import { pool } from "../../db";
+import AppError from "../../utils/appError";
 import type { IEventsPayload } from "./event.interface";
 
 const createEventsIntoDB = async (
@@ -71,8 +72,57 @@ const getSingleEventFromDB = async (id: string) => {
   return { ...result.rows[0], organizer: organizer.rows[0] };
 };
 
+const updateEventIntoDB = async (
+  payload: any,
+  eventId: string,
+  userId: string,
+) => {
+  const eventRes = await pool.query(
+    `
+    SELECT * FROM events WHERE id=$1
+    `,
+    [eventId],
+  );
+  if (eventRes.rowCount === 0) {
+    throw new AppError(404, "This event is not found!");
+  }
+  // check ownership
+  if (eventRes.rows[0].organizer_id !== userId) {
+    throw new AppError(403, "Forbidden!");
+  }
+
+  // * Dynamic query operation
+  let availableSeats = eventRes.rows[0].available_seats;
+  const fields = Object.keys(payload);
+  const values = Object.values(payload);
+
+  const setQuery = fields
+    .map((field, index) => `${field}=$${index + 1}`)
+    .join(", ");
+
+  let finalSetQuery = setQuery;
+  if (payload.total_seats !== undefined) {
+    values.push(availableSeats);
+
+    finalSetQuery += `, available_seats=$${values.length}`;
+  }
+
+  values.push(eventId);
+
+  // * Database update query
+  const result = await pool.query(
+    `
+  UPDATE events SET ${finalSetQuery}, updated_at=NOW()
+  WHERE id=$${values.length} RETURNING *
+  `,
+    values,
+  );
+  return result;
+};
+
 export const eventsService = {
   createEventsIntoDB,
   getEventsFromDB,
   getSingleEventFromDB,
+  updateEventIntoDB,
 };

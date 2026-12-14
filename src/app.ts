@@ -1,4 +1,5 @@
 import express, { type Application } from "express";
+import globalErrorHandler from "./middleware/globalErrorHandler";
 import { authRoute } from "./module/auth/auth.route";
 import { eventsRouter } from "./module/events/events.route";
 import sendResponse from "./utils/sendResponse";
@@ -18,5 +19,6 @@ app.get("/", (req, res) => {
 });
 app.use("/api/v1/auth", authRoute);
 app.use("/api/v1/events", eventsRouter);
+app.use(globalErrorHandler);
 
 export default app;
