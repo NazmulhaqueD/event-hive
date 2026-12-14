@@ -52,7 +52,7 @@ const createBookingIntoDB = async (payload: BookingPayload, userId: string) => {
   if (updateAvailableSeats.rowCount === 0) {
     throw new AppError(500, "Internal server error!");
   }
-  
+
   // * Booking into db
   const bookingResult = await pool.query(
     `
@@ -68,4 +68,43 @@ const createBookingIntoDB = async (payload: BookingPayload, userId: string) => {
   return bookingResult;
 };
 
-export const bookingService = { createBookingIntoDB };
+// * Get all own bookings
+const getAllOwnBookingsFromDB = async (userId: string) => {
+  const result = await pool.query(
+    `SELECT
+      b.id,
+      b.tickets_booked,
+      b.total_price,
+      b.status,
+      b.created_at,
+      e.id AS event_id,
+      e.title,
+      e.date,
+      e.location
+    FROM bookings AS b
+    JOIN events AS e ON b.event_id = e.id
+    WHERE b.attendee_id = $1
+    ORDER BY b.created_at DESC`,
+    [userId],
+  );
+
+  // * create response object by map
+  const bookings = result.rows.map((booking) => {
+    return {
+      id: booking.id,
+      event: {
+        id: booking.event_id,
+        title: booking.title,
+        date: booking.date,
+        location: booking.location,
+      },
+      tickets_booked: booking.tickets_booked,
+      total_price: booking.total_price,
+      status: booking.status,
+      created_at: booking.created_at,
+    };
+  });
+
+  return bookings;
+};
+export const bookingService = { createBookingIntoDB, getAllOwnBookingsFromDB };
