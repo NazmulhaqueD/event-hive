@@ -120,9 +120,49 @@ const updateEventIntoDB = async (
   return result;
 };
 
+const deleteEventFromDB = async (eventId: string, userId: string) => {
+  //* check event exists or not
+  const eventRes = await pool.query(
+    `
+    SELECT * FROM events WHERE id=$1
+    `,
+    [eventId],
+  );
+
+  const event = eventRes.rows[0];
+  if (!event) {
+    throw new AppError(400, "Event not found!");
+  }
+  // * Check ownership
+  console.log(event, userId);
+  if (event.organizer_id !== userId) {
+    throw new AppError(403, "You are not the owner of this event!");
+  }
+
+  //* Check confirm booking ?
+  const confirmBooking = await pool.query(
+    `
+    SELECT id FROM bookings WHERE event_id=$1 AND status='confirmed'
+    `,
+    [eventId],
+  );
+  if (confirmBooking.rowCount !== 0) {
+    throw new AppError(400, "Cannot delete event with confirmed bookings");
+  }
+
+  // * Delete event from db
+  const deleteEvent = await pool.query(
+    `
+    DELETE FROM events WHERE id=$1
+    `,
+    [eventId],
+  );
+  return null;
+};
 export const eventsService = {
   createEventsIntoDB,
   getEventsFromDB,
   getSingleEventFromDB,
   updateEventIntoDB,
+  deleteEventFromDB,
 };
