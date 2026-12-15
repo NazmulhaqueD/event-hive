@@ -66,6 +66,7 @@ const cancelBooking = async (
   }
 };
 
+
 export const bookingController = {
   createBooking,
   getAllOwnBookings,

@@ -3,7 +3,7 @@ import globalErrorHandler from "./middleware/globalErrorHandler";
 import { authRoute } from "./module/auth/auth.route";
 import { eventsRouter } from "./module/events/events.route";
 import sendResponse from "./utils/sendResponse";
-import { bookingRouter } from "./module/bookings/bookings.route";
+import { bookingRouter } from "./module/booking/bookings.route";
 const app: Application = express();
 
 // * Builtin middleware
