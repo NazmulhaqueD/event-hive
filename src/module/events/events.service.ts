@@ -77,46 +77,93 @@ const updateEventIntoDB = async (
   eventId: string,
   userId: string,
 ) => {
-  const eventRes = await pool.query(
-    `
-    SELECT * FROM events WHERE id=$1
-    `,
-    [eventId],
+  // 1. Validate payload
+  const allowedFields = [
+    "title",
+    "description",
+    "category",
+    "date",
+    "location",
+    "total_seats",
+    "price",
+  ];
+
+  const fields = Object.keys(payload);
+
+  if (fields.length === 0) {
+    throw new AppError(400, "Request body cannot be empty!");
+  }
+
+  const invalidFields = fields.filter(
+    (field) => !allowedFields.includes(field),
   );
+
+  if (invalidFields.length > 0) {
+    throw new AppError(400, "Invalid update fields!");
+  }
+
+  // 2. Find event
+  const eventRes = await pool.query(`SELECT * FROM events WHERE id=$1`, [
+    eventId,
+  ]);
+
   if (eventRes.rowCount === 0) {
     throw new AppError(404, "This event is not found!");
   }
-  // check ownership
-  if (eventRes.rows[0].organizer_id !== userId) {
+
+  const event = eventRes.rows[0];
+
+  // 3. Check ownership
+  if (Number(event.organizer_id) !== Number(userId)) {
     throw new AppError(403, "Forbidden!");
   }
 
-  // * Dynamic query operation
-  let availableSeats = eventRes.rows[0].available_seats;
-  const fields = Object.keys(payload);
-  const values = Object.values(payload);
+  // 4. Prepare dynamic query
+  const values: any[] = Object.values(payload);
 
-  const setQuery = fields
+  let finalSetQuery = fields
     .map((field, index) => `${field}=$${index + 1}`)
     .join(", ");
 
-  let finalSetQuery = setQuery;
+  // 5. Seat adjustment
   if (payload.total_seats !== undefined) {
-    values.push(availableSeats);
+    // Count confirmed tickets
+    const bookingRes = await pool.query(
+      `
+      SELECT COALESCE(SUM(tickets_booked), 0) AS sold
+      FROM bookings
+      WHERE event_id=$1 AND status='confirmed'
+      `,
+      [eventId],
+    );
+
+    const soldTickets = Number(bookingRes.rows[0].sold);
+
+    const newAvailableSeats = Number(payload.total_seats) - soldTickets;
+
+    // Check available seats
+    if (newAvailableSeats < 0) {
+      throw new AppError(400, "Total seats cannot be less than sold tickets!");
+    }
+
+    values.push(newAvailableSeats);
 
     finalSetQuery += `, available_seats=$${values.length}`;
   }
 
+  // 6. Update event
   values.push(eventId);
 
-  // * Database update query
   const result = await pool.query(
     `
-  UPDATE events SET ${finalSetQuery}, updated_at=NOW()
-  WHERE id=$${values.length} RETURNING *
-  `,
+    UPDATE events
+    SET ${finalSetQuery}, updated_at=NOW()
+    WHERE id=$${values.length}
+    RETURNING *
+    `,
     values,
   );
+
   return result;
 };
 
