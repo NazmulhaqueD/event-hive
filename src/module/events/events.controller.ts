@@ -4,7 +4,7 @@ import AppError from "../../utils/appError";
 import sendResponse from "../../utils/sendResponse";
 import { eventsService } from "./events.service";
 
-const createEvent = async (req: Request, res: Response) => {
+const createEvent = async (req: Request, res: Response, next: NextFunction) => {
   try {
     const { title, description, category, date, location, total_seats, price } =
       req.body;
@@ -19,11 +19,7 @@ const createEvent = async (req: Request, res: Response) => {
       price == null ||
       price < 0
     ) {
-      return sendResponse(res, {
-        statusCode: 400,
-        success: false,
-        message: "All fields are required",
-      });
+      throw new AppError(400, "All fields are required");
     }
     const result = await eventsService.createEventsIntoDB(
       req.body,
@@ -37,12 +33,7 @@ const createEvent = async (req: Request, res: Response) => {
       data: result.rows[0],
     });
   } catch (error: any) {
-    sendResponse(res, {
-      statusCode: 500,
-      success: false,
-      message: error.message,
-      error: error,
-    });
+    next(error);
   }
 };
 

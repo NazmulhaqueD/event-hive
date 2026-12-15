@@ -4,6 +4,7 @@ import config from "../config";
 import { pool } from "../db";
 import type { Role } from "../types";
 import sendResponse from "../utils/sendResponse";
+import AppError from "../utils/appError";
 
 const auth = (...roles: Role[]) => {
   return async (req: Request, res: Response, next: NextFunction) => {
@@ -44,7 +45,7 @@ const auth = (...roles: Role[]) => {
       );
       const user = userResponse.rows[0];
       if (userResponse.rowCount === 0) {
-        throw new Error("User not found!");
+        throw new AppError(404,"User not found!");
       }
 
       //*   check role permission
