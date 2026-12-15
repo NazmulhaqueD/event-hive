@@ -2,10 +2,22 @@ import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
 import config from "../../config";
 import { pool } from "../../db";
+import AppError from "../../utils/appError";
 import type { IUser } from "./auth.interface";
 
 const signUpIntoDB = async (payload: IUser) => {
   const { name, email, password, role } = payload;
+
+  // Check existing email
+  const existingUser = await pool.query(
+    `
+    SELECT id FROM users WHERE email=$1
+    `,
+    [email],
+  );
+  if (existingUser.rowCount! > 0) {
+    throw new AppError(409, "Email already registered!");
+  }
   const hashPassword = await bcrypt.hash(password, 10);
 
   const result = await pool.query(
@@ -29,13 +41,13 @@ const loginIntoDB = async (payload: { email: string; password: string }) => {
   );
   const user = userResponse.rows[0];
   if (!user) {
-    throw new Error("User not found!");
+    throw new AppError(401, "invalid email or password");
   }
 
   //* check password matched??
   const matchPassword = await bcrypt.compare(password, user.password);
   if (!matchPassword) {
-    throw new Error("Invalid credential!");
+    throw new AppError(401, "invalid email or password");
   }
 
   //* generate token and payload??
